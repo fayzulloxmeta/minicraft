@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoxelCraft 3D — Survival Sandbox</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Three.js CDN (to'g'ridan-to'g'ri brauzerda xatosiz ishlashi uchun) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <!-- 3D O'yin sahnasi -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Asosiy Menyu (Main Menu) -->
+  <div id="main-menu" class="overlay-screen">
+    <div class="menu-box">
+      <h1 class="mc-title">VOXELCRAFT 3D</h1>
+      <p class="mc-subtitle">JavaScript Sandbox Survival Edition</p>
+
+      <div class="menu-controls">
+        <div class="mode-selector">
+          <button id="btn-mode-survival" class="mc-btn active">Mode: SURVIVAL</button>
+          <button id="btn-mode-creative" class="mc-btn">Mode: CREATIVE</button>
+        </div>
+
+        <input type="text" id="world-seed-input" class="mc-input" placeholder="World Seed (bo'sh qoldiring = tasodifiy)" />
+
+        <button id="btn-play-new" class="mc-btn primary">Yangi Dunyo Yaratish (Play)</button>
+        <button id="btn-load-world" class="mc-btn">Saqlangan Dunyoni Yuklash (Load Save)</button>
+      </div>
+
+      <div class="controls-guide">
+        <span><b>WASD</b>: Yurish</span>
+        <span><b>Space</b>: Sakrash / Suzish</span>
+        <span><b>Shift</b>: Engashish (Sneak)</span>
+        <span><b>Chap tugma</b>: Blok buzish / Urish</span>
+        <span><b>O'ng tugma</b>: Blok qo'yish / Ovqatlanish</span>
+        <span><b>E</b>: Inventar va Crafting</span>
+        <span><b>1-9</b>: Slot tanlash</span>
+        <span><b>V / F5</b>: Kamera (1-chi / 3-chi shaxs)</span>
+        <span><b>P / ESC</b>: Pauza va Saqlash</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pauza Menyusi -->
+  <div id="pause-menu" class="overlay-screen hidden">
+    <div class="menu-box">
+      <h2 class="mc-title small">O'YIN PAUZADA</h2>
+      <button id="btn-resume" class="mc-btn primary">Davom Ettirish (Resume)</button>
+      <button id="btn-toggle-weather" class="mc-btn">Ob-havoni O'zgartirish (Clear / Rain / Storm)</button>
+      <button id="btn-toggle-time" class="mc-btn">Vaqtni O'zgartirish (Kun / Tun)</button>
+      <button id="btn-save-world" class="mc-btn">Dunyoni Saqlash (Save World)</button>
+      <button id="btn-quit-menu" class="mc-btn danger">Asosiy Menyuga Chiqish</button>
+      <p id="save-status-msg" class="status-msg"></p>
+    </div>
+  </div>
+
+  <!-- O'lim ekrani (Game Over / Respawn) -->
+  <div id="death-screen" class="overlay-screen hidden">
+    <div class="menu-box danger-box">
+      <h2 class="mc-title small">SIZ HALOK BO'LDINGIZ!</h2>
+      <p class="mc-subtitle">Qayta tirilish uchun tugmani bosing.</p>
+      <button id="btn-respawn" class="mc-btn primary">Qayta Tirilish (Respawn)</button>
+    </div>
+  </div>
+
+  <!-- O'yin ichidagi HUD -->
+  <div id="hud" class="hidden">
+    <!-- Nishon (Crosshair) -->
+    <div id="crosshair">+</div>
+
+    <!-- Yuqori chap burchak: Koordinata, Biome, Vaqt, Ob-havo -->
+    <div id="debug-panel">
+      <div id="hud-coords">XYZ: 0 / 0 / 0</div>
+      <div id="hud-biome">Biome: Plains</div>
+      <div id="hud-time">Time: Day (12:00) | Weather: Clear</div>
+      <div id="hud-mode">Mode: Survival | Camera: 1st Person</div>
+    </div>
+
+    <!-- Yuqori o'ng burchak: Tezkor harakat tugmalari -->
+    <div id="quick-actions">
+      <button id="hud-btn-inv" class="hud-mini-btn">Inventar [E]</button>
+      <button id="hud-btn-cam" class="hud-mini-btn">Kamera [V]</button>
+      <button id="hud-btn-pause" class="hud-mini-btn">Menyu [P]</button>
+    </div>
+
+    <!-- Bildirishnoma (Toast) -->
+    <div id="toast-msg" class="hidden"></div>
+
+    <!-- Pastki qism: Jon, Ochlik va Hotbar -->
+    <div id="bottom-hud">
+      <div id="bars-container">
+        <div id="health-bar" class="stat-bar" title="Health"></div>
+        <div id="hunger-bar" class="stat-bar" title="Hunger"></div>
+      </div>
+      <div id="selected-item-name">Grass Block</div>
+      <div id="hotbar"></div>
+    </div>
+  </div>
+
+  <!-- Inventar va Crafting Oynasi (E tugmasi) -->
+  <div id="inventory-modal" class="overlay-screen hidden">
+    <div class="inv-window">
+      <div class="inv-header">
+        <h3>INVENTAR VA CRAFTING</h3>
+        <button id="btn-close-inv" class="close-x">X</button>
+      </div>
+
+      <div class="inv-body">
+        <!-- Chap taraf: Player Inventari -->
+        <div class="inv-section">
+          <h4>Sizning Buyumlaringiz (Bosib qo'lga oling)</h4>
+          <div id="inventory-grid" class="inv-grid"></div>
+        </div>
+
+        <!-- O'ng taraf: Crafting & Furnace retseptlari -->
+        <div class="inv-section">
+          <h4>Crafting va Pech (Bosib yasang / pishiring)</h4>
+          <div id="crafting-list" class="craft-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
